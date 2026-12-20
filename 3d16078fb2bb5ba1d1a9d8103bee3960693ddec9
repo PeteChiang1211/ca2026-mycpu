@@ -1,0 +1,37 @@
+{
+ "schema": 2,
+ "student": "N26152314",
+ "email": "a5620590s@gmail.com",
+ "head": "3d16078fb2bb5ba1d1a9d8103bee3960693ddec9",
+ "base": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "87c425db78f32b89141eb25abbe1f60b6a2df4e2589c317fcfa4da3a916e28a5",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 157,
+   "exercise": "1.9",
+   "quote": "      memory.io.misaligned,",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "memory.io.misaligned decides whether stage_cause(3) (the memory stage) reports\nHaltCause.Misaligned ahead of checking memory.io.fault (HaltCause.BadAddress)\nor HaltCause.Running. Its value matters in the clock cycle when the load/store\ninstruction executes, before the next clock edge updates the halt state (and it\nwins overall only if stages 0-2 are all HaltCause.Running). It directly drives\nstage_cause(3), which is then read by the PriorityMux to produce the CPU halt\ncause."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+   "line": 77,
+   "exercise": "1.5",
+   "quote": "    1.U -> \"b0011\".U,",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "1.U -> \"b0011\".U decides that when the access size encoding is 1.U (a 2-byte\nhalfword), the unshifted byte-enable mask raw_strobe is \"b0011\".U (enabling the\nlowest two byte lanes before shifting by offset). Its value matters in the same\nclock cycle that an aligned halfword store (sh) executes: it is purely\ncombinational and takes effect before the next rising clock edge performs the\nmemory write or accepts the write request (for loads like lh/lhu, lane_strobe is\ngated off by io.store, and misaligned accesses are caught above). It directly\ndrives raw_strobe, which is then read by shifted_strobe and gated with io.store\nto form lane_strobe(i)."
+  }
+ ],
+ "answered_at": "2026-12-20T22:03:53+0800"
+}
