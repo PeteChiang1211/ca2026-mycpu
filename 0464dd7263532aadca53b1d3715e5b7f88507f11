@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "N26152314",
+ "email": "a5620590s@gmail.com",
+ "head": "0464dd7263532aadca53b1d3715e5b7f88507f11",
+ "base": "995d155642d243c2344af05d838dd2d978b841dd",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "d7d24782e7c0d0c4109674a689e1c614a4b7938315f3544624e172510ec803ac",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 265,
+   "exercise": "3.1",
+   "quote": "      CsrOp.Rw -> operand,",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line sets wdata to operand directly when the instruction is CSRRW or CSRRWI (CsrOp.Rw). Basically it just overwrites the old CSR value instead of OR-ing bits in or clearing them like Rs and Rc do.\n\nSince MuxLookup is combinational and the core is single-cycle, it matters during the cycle that the CSRRW/CSRRWI instruction actually runs (as long as the CSR is legal and writable and no trap cancels it). The register updates on the rising edge at the end of that cycle, so the new value takes effect on the next cycle.\n\nio.csr.wdata reads it directly (io.csr.wdata := wdata), and the CSR write logic uses it to update the target register (like mscratch, mepc, or mcountinhibit)."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+   "line": 198,
+   "exercise": "3.10",
+   "quote": "  completes := fetched && execute.io.done && memory.io.done && !wfi_wait",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "All four conditions are ANDed together because an instruction should only finish when it's fetched, execute and memory are both done, and it's not a WFI that still has to wait. If we used || instead of &&, an instruction could complete early while execute/memory is still busy or while a WFI is still sleeping.\n\nFor the !wfi_wait part, writing a similar condition breaks things pretty badly:\n- If we wrote && !sys.wfi instead, a WFI could never complete even after an enabled interrupt shows up, so it would just hang forever.\n- If we wrote && csr.io.irq.wake directly without guarding it with sys.wfi, normal non-WFI instructions would stall whenever no interrupt is pending.\n- Also, wfi_wait checks csr.io.irq.wake instead of take_interrupt on purpose. Under the spec, WFI still has to wake up and retire when an enabled interrupt is pending even if mstatus.MIE is 0 (like in irqtrap). Using take_interrupt instead would deadlock whenever MIE is cleared because it neither takes the trap nor finishes the WFI."
+  }
+ ],
+ "answered_at": "2026-12-25T00:10:00+0800"
+}
